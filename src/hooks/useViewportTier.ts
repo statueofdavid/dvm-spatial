@@ -10,7 +10,7 @@ function getViewportTier(): ViewportTier {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse)').matches;
 
-  if (width < 768) {
+  if (width < 640) {
     return 'mobile';
   }
 

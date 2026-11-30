@@ -12,48 +12,39 @@ export const TabletCarousel: React.FC<TabletCarouselProps> = ({
   onSelectPhoto,
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [itemMetrics, setItemMetrics] = useState<Array<{ focus: number; offset: number }>>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const isPointerDownRef = useRef(false);
   const startXRef = useRef(0);
   const startScrollLeftRef = useRef(0);
   const dragDistRef = useRef(0);
 
-  // Compute each item's proximity to the M3 Hero focal point (start-aligned with left padding)
-  const updateMetrics = useCallback(() => {
+  const handleScroll = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
-
-    const trackRect = track.getBoundingClientRect();
-    // M3 Hero focal zone sits near the leading edge of the track
-    const focalX = trackRect.left + Math.min(180, trackRect.width * 0.34);
-    const maxDist = Math.max(240, trackRect.width * 0.68);
-
+    // Determine which card is closest to the leading hero slot
     const cards = Array.from(track.querySelectorAll<HTMLElement>('.m3-carousel-item'));
-    const nextMetrics = cards.map((card) => {
-      const rect = card.getBoundingClientRect();
-      const cardCenter = rect.left + rect.width / 2;
-      const signedDist = cardCenter - focalX;
-      const normalized = Math.min(1, Math.abs(signedDist) / maxDist);
-      // Smooth ease-out curve: 1 = Hero, ~0.45 = Medium, 0 = Small peek
-      const focus = Math.pow(1 - normalized, 1.35);
-      return {
-        focus,
-        offset: Math.max(-1, Math.min(1, signedDist / maxDist)),
-      };
+    const trackLeft = track.getBoundingClientRect().left + 16;
+
+    let closestIdx = 0;
+    let closestDist = Infinity;
+
+    cards.forEach((card, idx) => {
+      const dist = Math.abs(card.getBoundingClientRect().left - trackLeft);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = idx;
+      }
     });
 
-    setItemMetrics(nextMetrics);
+    setActiveIndex(closestIdx);
   }, []);
 
   useEffect(() => {
-    updateMetrics();
-    window.addEventListener('resize', updateMetrics);
-    return () => window.removeEventListener('resize', updateMetrics);
-  }, [images.length, updateMetrics]);
+    handleScroll();
+  }, [images.length, handleScroll]);
 
-  // Support mouse/pen drag alongside native touch swipe
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'touch') return; // Native touch scroll handles touch directly
+    if (e.pointerType === 'touch') return;
     const track = trackRef.current;
     if (!track) return;
     isPointerDownRef.current = true;
@@ -78,26 +69,23 @@ export const TabletCarousel: React.FC<TabletCarouselProps> = ({
       <div
         ref={trackRef}
         className="m3-carousel-track"
-        onScroll={updateMetrics}
+        onScroll={handleScroll}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
         {images.map((img, idx) => {
-          const metric = itemMetrics[idx] ?? { focus: idx === 0 ? 1 : 0.35, offset: 0 };
-          // Interpolate width between Small peek (58px) and Hero focal card (268px)
-          const itemWidth = Math.round(58 + metric.focus * 210);
-          const isHero = metric.focus > 0.72;
-          // Internal parallax shift (M3 visual motion inside container)
-          const parallaxX = Math.round(metric.offset * -22);
+          const distance = Math.abs(idx - activeIndex);
+          // M3 Hero -> Medium -> Small peek sizing
+          const sizeClass =
+            distance === 0 ? 'is-hero' : distance === 1 ? 'is-medium' : 'is-small';
 
           return (
             <button
               key={idx}
               type="button"
-              className={`m3-carousel-item ${isHero ? 'is-hero' : ''}`}
-              style={{ flexBasis: `${itemWidth}px`, width: `${itemWidth}px` }}
+              className={`m3-carousel-item ${sizeClass}`}
               onClick={() => {
                 if (dragDistRef.current <= 6) {
                   onSelectPhoto(img.src, idx);
@@ -110,16 +98,12 @@ export const TabletCarousel: React.FC<TabletCarouselProps> = ({
                 alt={`Gallery artifact ${idx + 1}`}
                 className="m3-carousel-img"
                 draggable={false}
-                style={{
-                  transform: `translate3d(${parallaxX}px, 0, 0) scale(1.18)`,
-                }}
               />
-              <span
-                className="m3-carousel-badge"
-                style={{ opacity: Math.max(0, (metric.focus - 0.55) * 2.2) }}
-              >
-                {String(idx + 1).padStart(2, '0')}
-              </span>
+              {distance === 0 && (
+                <span className="m3-carousel-badge">
+                  {String(idx + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
+                </span>
+              )}
             </button>
           );
         })}
