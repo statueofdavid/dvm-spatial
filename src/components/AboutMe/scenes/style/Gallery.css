@@ -105,29 +105,28 @@
 
 .m3-carousel-wrapper {
   width: 100%;
-  min-width: 0;
+  min-width: 280px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   pointer-events: auto;
+  z-index: 10;
 }
 
 .m3-carousel-track {
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  gap: 8px;
-  height: 330px;
-  padding: 4px 36% 4px 4px;
+  gap: 10px;
+  width: 100%;
+  height: 320px;
+  padding: 4px 25% 4px 4px;
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x proximity;
-  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
   scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 84%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
 }
 
 .m3-carousel-track::-webkit-scrollbar {
@@ -136,23 +135,32 @@
 
 .m3-carousel-item {
   position: relative;
-  flex-shrink: 0;
+  flex: 0 0 64px;
+  width: 64px;
   height: 100%;
   padding: 0;
   margin: 0;
   border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #111;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #141414;
   overflow: hidden;
   scroll-snap-align: start;
   cursor: pointer;
-  transition: width 0.14s ease-out, flex-basis 0.14s ease-out, border-color 0.25s ease;
-  will-change: width, flex-basis;
+  transition: flex-basis 0.28s cubic-bezier(0.2, 0, 0, 1),
+              width 0.28s cubic-bezier(0.2, 0, 0, 1),
+              border-color 0.25s ease;
+}
+
+.m3-carousel-item.is-medium {
+  flex: 0 0 140px;
+  width: 140px;
 }
 
 .m3-carousel-item.is-hero {
-  border-color: rgba(255, 129, 10, 0.7);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+  flex: 0 0 260px;
+  width: 260px;
+  border-color: rgba(255, 129, 10, 0.75);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
 }
 
 .m3-carousel-img {
@@ -160,29 +168,13 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: grayscale(90%) brightness(0.78) contrast(1.08);
+  filter: grayscale(85%) brightness(0.8);
   transition: filter 0.3s ease;
   pointer-events: none;
-  will-change: transform;
 }
 
 .m3-carousel-item.is-hero .m3-carousel-img {
-  filter: grayscale(0%) brightness(1.05) contrast(1.06);
-}
-
-.m3-carousel-badge {
-  position: absolute;
-  left: 16px;
-  bottom: 14px;
-  font-family: monospace;
-  font-size: 12px;
-  letter-spacing: 1.5px;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  padding: 4px 10px;
-  border-radius: 999px;
-  pointer-events: none;
+  filter: grayscale(0%) brightness(1.05);
 }
 
 .tablet-carousel-hint {
