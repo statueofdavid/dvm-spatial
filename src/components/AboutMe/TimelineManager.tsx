@@ -1,6 +1,6 @@
-// src/components/AboutMe/TimelineManager.tsx
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { storySteps } from '../../data/StorySteps';
+import { useViewportTier } from '../../hooks/useViewportTier';
 import SceneDirector from './SceneDirector';
 import ScrollGuide from './ScrollGuide';
 
@@ -16,18 +16,19 @@ const SHORT_PATH_STEPS = SHORT_PATH_INDICES.map((i) => storySteps[i]);
 export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, onExit }) => {
   const [scrollProgress, setScrollProgress] = useState(0);
   const ticking = useRef(false);
+  const viewportTier = useViewportTier();
 
-  // Touch vector references for swipe detection
+  // Touch vector & cooldown references for swipe detection
   const touchStartY = useRef<number | null>(null);
   const touchStartX = useRef<number | null>(null);
+  const lastSwipeJumpRef = useRef<number>(0);
 
-  // Calibrated track heights so the Gallery transitions comfortably into the Future scene
+  // Calibrated track heights per viewport tier
   const scrollTrackHeights = useMemo(() => {
-    const isSmallScreen = typeof window !== 'undefined' && window.innerWidth <= 900;
-    return isSmallScreen
-      ? [800, 1400, 1000] // Reduced from 2200px so mobile can reach Scene 3 in 1-2 swipes
-      : [1200, 2000, 1400]; // Reduced from 3800px so desktop transitions smoothly
-  }, []);
+    if (viewportTier === 'mobile') return [800, 1600, 1000];
+    if (viewportTier === 'tablet') return [1000, 2200, 1200];
+    return [1200, 2000, 1400];
+  }, [viewportTier]);
 
   const boundaries = useMemo(() => {
     return scrollTrackHeights.reduce((acc, h, i) => {
@@ -68,8 +69,12 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
       touchStartY.current = null;
       touchStartX.current = null;
 
-      // Ignore horizontal or minor accidental swipes
-      if (Math.abs(deltaY) < 40 || Math.abs(deltaY) < Math.abs(deltaX)) return;
+      // Ignore horizontal carousel swipes or minor accidental taps
+      if (Math.abs(deltaY) < 55 || Math.abs(deltaY) < Math.abs(deltaX) * 1.2) return;
+
+      // Prevent double-skipping scenes from rapid/inertial follow-up touches
+      const now = performance.now();
+      if (now - lastSwipeJumpRef.current < 450) return;
 
       const currentScroll = portalArea.scrollTop;
       let currentIndex = boundaries.findIndex((b) => currentScroll < b);
@@ -77,23 +82,32 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
 
       if (deltaY < 0) {
         // SWIPE DOWN (GO BACK)
+        e.preventDefault();
+        lastSwipeJumpRef.current = now;
         if (currentScroll <= 20) {
           if (onExit) onExit();
           else onNavigate('');
         } else {
           const targetIndex = Math.max(0, currentIndex - 1);
           const targetScroll = targetIndex === 0 ? 0 : boundaries[targetIndex - 1];
-          portalArea.scrollTo({ top: targetScroll, behavior: 'smooth' });
+          const settleOffset =
+            SHORT_PATH_STEPS[targetIndex].scene === 'GALLERY'
+              ? scrollTrackHeights[targetIndex] * 0.25
+              : 0;
+          portalArea.scrollTo({ top: targetScroll + settleOffset, behavior: 'smooth' });
         }
       } else if (deltaY > 0) {
         // SWIPE UP (GO FORWARD INTO NEXT SCENE)
         if (currentIndex < SHORT_PATH_STEPS.length - 1) {
+          e.preventDefault();
+          lastSwipeJumpRef.current = now;
           const nextIndex = currentIndex + 1;
           const sceneStart = boundaries[currentIndex];
-          // Land 20% into Gallery so desktop/landscape scatter cloud is already bloomed & visible
-          const settleOffset = SHORT_PATH_STEPS[nextIndex].scene === 'GALLERY'
-            ? scrollTrackHeights[nextIndex] * 0.2
-            : 0;
+          // Land 25% into Gallery so it is fully faded in & settled
+          const settleOffset =
+            SHORT_PATH_STEPS[nextIndex].scene === 'GALLERY'
+              ? scrollTrackHeights[nextIndex] * 0.25
+              : 0;
           portalArea.scrollTo({ top: sceneStart + settleOffset, behavior: 'smooth' });
         }
       }
@@ -101,14 +115,14 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
 
     portalArea.addEventListener('scroll', handleScroll, { passive: true });
     portalArea.addEventListener('touchstart', handleTouchStart, { passive: true });
-    portalArea.addEventListener('touchend', handleTouchEnd, { passive: true });
+    portalArea.addEventListener('touchend', handleTouchEnd, { passive: false });
 
     return () => {
       portalArea.removeEventListener('scroll', handleScroll);
       portalArea.removeEventListener('touchstart', handleTouchStart);
       portalArea.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [boundaries, onExit, onNavigate]);
+  }, [boundaries, scrollTrackHeights, onExit, onNavigate]);
 
   const timelineState = useMemo(() => {
     let localIndex = boundaries.findIndex((b) => scrollProgress < b);
@@ -118,7 +132,7 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
     const currentHeight = scrollTrackHeights[localIndex];
     const progress = Math.max(0, Math.min(1, (scrollProgress - start) / currentHeight));
 
-    // Begin crossfade transition at 80% through the current scene instead of 95%
+    // Begin crossfade transition at 80% through the current scene
     const OVERLAP = 0.80;
     const isInOverlap = progress > OVERLAP;
     const nextStep =
