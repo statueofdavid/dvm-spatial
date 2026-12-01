@@ -44,7 +44,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({ photo, onClose }) 
           className="gallery-lightbox-img"
         />
         <span className="gallery-lightbox-meta">
-          // ARTIFACT_{String(photo.index + 1).padStart(2, '0')} OF{' '}
+          Photo_{String(photo.index + 1).padStart(2, '0')} OF{' '}
           {String(photo.total).padStart(2, '0')}
         </span>
       </div>
