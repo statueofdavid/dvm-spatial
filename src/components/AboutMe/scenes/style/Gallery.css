@@ -1,6 +1,7 @@
 .layer-priorities {
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -9,13 +10,13 @@
 
 .gallery-narrative {
   border-left: 2px solid rgba(255, 129, 10, 0.3);
-  padding-left: 50px;
+  padding-left: 40px;
   pointer-events: none;
 }
 
 .puzzle-cta-btn {
   pointer-events: auto;
-  margin-top: 32px;
+  margin-top: 24px;
   background: transparent;
   border: 1px solid #ff810a;
   color: #ff810a;
@@ -35,7 +36,7 @@
 }
 
 /* =========================================
-   1. MOBILE CANDY-BAR (< 768px)
+   1. MOBILE CANDY-BAR (< 600px)
 ========================================= */
 .gallery-tier-mobile {
   position: fixed !important;
@@ -71,7 +72,7 @@
 ========================================= */
 .gallery-tier-tablet {
   height: 100dvh;
-  padding: 72px 32px 48px;
+  padding: 76px 28px 40px;
   box-sizing: border-box;
   overflow: hidden;
   pointer-events: none;
@@ -82,33 +83,40 @@
   width: 100%;
   max-width: 1120px;
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: 36px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 32px;
   align-items: center;
 }
 
-@media (orientation: portrait) {
+/* Stack cleanly on narrow portrait tablet widths (< 860px) while keeping carousel prominent */
+@media (max-width: 860px) {
   .gallery-tier-tablet .gallery-layout {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    max-width: 680px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    max-width: 640px;
   }
 
   .gallery-tier-tablet .gallery-narrative {
     border-left: none;
     border-top: 2px solid rgba(255, 129, 10, 0.3);
     padding-left: 0;
-    padding-top: 20px;
+    padding-top: 16px;
+    align-items: center;
     text-align: center;
+  }
+
+  .gallery-tier-tablet .large-quip {
+    font-size: clamp(1.35rem, 3.2vw, 2rem);
+    margin: 0.75rem 0;
   }
 }
 
 .m3-carousel-wrapper {
   width: 100%;
-  min-width: 280px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   pointer-events: auto;
   z-index: 10;
 }
@@ -119,8 +127,9 @@
   align-items: stretch;
   gap: 10px;
   width: 100%;
-  height: 320px;
+  height: clamp(230px, 38vh, 330px);
   padding: 4px 25% 4px 4px;
+  box-sizing: border-box;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -135,8 +144,8 @@
 
 .m3-carousel-item {
   position: relative;
-  flex: 0 0 64px;
-  width: 64px;
+  flex: 0 0 60px;
+  width: 60px;
   height: 100%;
   padding: 0;
   margin: 0;
@@ -152,13 +161,13 @@
 }
 
 .m3-carousel-item.is-medium {
-  flex: 0 0 140px;
-  width: 140px;
+  flex: 0 0 132px;
+  width: 132px;
 }
 
 .m3-carousel-item.is-hero {
-  flex: 0 0 260px;
-  width: 260px;
+  flex: 0 0 240px;
+  width: 240px;
   border-color: rgba(255, 129, 10, 0.75);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
 }
@@ -175,6 +184,22 @@
 
 .m3-carousel-item.is-hero .m3-carousel-img {
   filter: grayscale(0%) brightness(1.05);
+}
+
+.m3-carousel-badge {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  pointer-events: none;
 }
 
 .tablet-carousel-hint {

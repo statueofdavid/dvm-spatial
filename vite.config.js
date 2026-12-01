@@ -5,9 +5,14 @@ import path from 'path'
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const isProduction = mode === 'production'
+  const buildTimestamp = Date.now().toString()
 
   return {
     plugins: [react()],
+
+    define: {
+      __BUILD_TIMESTAMP__: JSON.stringify(buildTimestamp),
+    },
 
     resolve: {
       alias: {
