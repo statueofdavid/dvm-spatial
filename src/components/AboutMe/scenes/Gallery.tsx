@@ -11,6 +11,7 @@ interface GalleryProps {
   progress: number;
   step: StoryStep;
   isExiting?: boolean;
+  isEntering?: boolean;
   exitFactor?: number;
 }
 
@@ -18,6 +19,7 @@ const Gallery: React.FC<GalleryProps> = ({
   progress,
   step,
   isExiting = false,
+  isEntering = false,
   exitFactor = 0,
 }) => {
   const [showCubeGame, setShowCube] = useState(false);
@@ -35,12 +37,13 @@ const Gallery: React.FC<GalleryProps> = ({
 
   if (!step?.images) return null;
 
-  const fadeOpacity = isExiting
-    ? 1 - exitFactor
-    : progress < 0.1
-    ? progress * 10
-    : progress > 0.9
-    ? (1 - progress) * 10
+  // Keep opacity at 1 while SceneDirector manages crossfade via isEntering / isExiting
+  const fadeOpacity = isEntering
+    ? 1
+    : isExiting
+    ? Math.max(0, 1 - exitFactor)
+    : progress < 0.08
+    ? progress / 0.08
     : 1;
 
   const ctaLabel =
@@ -73,7 +76,7 @@ const Gallery: React.FC<GalleryProps> = ({
 
           <div
             className="parallax-text gallery-narrative"
-            style={{ opacity: isExiting ? 1 - exitFactor : 1 }}
+            style={{ opacity: isExiting ? Math.max(0, 1 - exitFactor) : 1 }}
           >
             <h2 className="layer-tag">// {step.tag}</h2>
             <p className="large-quip">{step.text}</p>

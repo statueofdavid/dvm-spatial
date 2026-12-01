@@ -6,20 +6,22 @@ function getViewportTier(): ViewportTier {
   if (typeof window === 'undefined') return 'desktop';
 
   const width = window.innerWidth;
-  const isCoarsePointer =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(pointer: coarse)').matches;
+  const isTouchDevice =
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+    (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(any-pointer: coarse)').matches);
 
-  if (width < 640) {
+  // 1. Candy-bar phones (portrait 360px - 440px)
+  if (width < 600) {
     return 'mobile';
   }
 
-  // Unfolded foldables (e.g. Pixel 10 Pro Fold) & tablets have width >= 768px
-  // and either sit below 1280px or report a coarse touch primary pointer
-  if (width < 1280 || isCoarsePointer) {
+  // 2. Unfolded foldables (Pixel 10 Pro Fold), tablets, or DevTools touch simulation
+  if (isTouchDevice || width < 1280) {
     return 'tablet';
   }
 
+  // 3. Large non-touch desktop monitors
   return 'desktop';
 }
 
@@ -32,16 +34,15 @@ export function useViewportTier(): ViewportTier {
     updateTier();
     window.addEventListener('resize', updateTier);
 
-    const mediaQuery =
+    const mq =
       typeof window.matchMedia === 'function'
-        ? window.matchMedia('(pointer: coarse)')
+        ? window.matchMedia('(any-pointer: coarse)')
         : null;
-
-    mediaQuery?.addEventListener?.('change', updateTier);
+    mq?.addEventListener?.('change', updateTier);
 
     return () => {
       window.removeEventListener('resize', updateTier);
-      mediaQuery?.removeEventListener?.('change', updateTier);
+      mq?.removeEventListener?.('change', updateTier);
     };
   }, []);
 

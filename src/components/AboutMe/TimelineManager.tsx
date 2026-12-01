@@ -1,3 +1,4 @@
+// src/components/AboutMe/TimelineManager.tsx
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { storySteps } from '../../data/StorySteps';
 import { useViewportTier } from '../../hooks/useViewportTier';
@@ -18,12 +19,11 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
   const ticking = useRef(false);
   const viewportTier = useViewportTier();
 
-  // Touch vector & cooldown references for swipe detection
+  // Touch vector & momentum-lock refs
   const touchStartY = useRef<number | null>(null);
   const touchStartX = useRef<number | null>(null);
-  const lastSwipeJumpRef = useRef<number>(0);
+  const sceneLockUntilRef = useRef<number>(0);
 
-  // Calibrated track heights per viewport tier
   const scrollTrackHeights = useMemo(() => {
     if (viewportTier === 'mobile') return [800, 1600, 1000];
     if (viewportTier === 'tablet') return [1000, 2200, 1200];
@@ -43,8 +43,10 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
     const portalArea = document.querySelector('.portal-scroll-area') as HTMLElement | null;
     if (!portalArea) return;
 
-    // 1. Continuous Scroll Tracker
     const handleScroll = () => {
+      // Prevent native touch momentum from overshooting past a newly landed scene
+      if (performance.now() < sceneLockUntilRef.current) return;
+
       if (!ticking.current) {
         window.requestAnimationFrame(() => {
           setScrollProgress(portalArea.scrollTop);
@@ -54,7 +56,6 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
       }
     };
 
-    // 2. Touch Gesture Tracking
     const handleTouchStart = (e: TouchEvent) => {
       touchStartY.current = e.touches[0].clientY;
       touchStartX.current = e.touches[0].clientX;
@@ -69,46 +70,53 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
       touchStartY.current = null;
       touchStartX.current = null;
 
-      // Ignore horizontal carousel swipes or minor accidental taps
+      // Ignore horizontal carousel swipes or minor taps
       if (Math.abs(deltaY) < 55 || Math.abs(deltaY) < Math.abs(deltaX) * 1.2) return;
 
-      // Prevent double-skipping scenes from rapid/inertial follow-up touches
       const now = performance.now();
-      if (now - lastSwipeJumpRef.current < 450) return;
+      if (now < sceneLockUntilRef.current) return;
 
       const currentScroll = portalArea.scrollTop;
       let currentIndex = boundaries.findIndex((b) => currentScroll < b);
       if (currentIndex === -1) currentIndex = SHORT_PATH_STEPS.length - 1;
 
       if (deltaY < 0) {
-        // SWIPE DOWN (GO BACK)
+        // SWIPE DOWN -> PREVIOUS SCENE
         e.preventDefault();
-        lastSwipeJumpRef.current = now;
+        sceneLockUntilRef.current = now + 500;
+
         if (currentScroll <= 20) {
           if (onExit) onExit();
           else onNavigate('');
         } else {
           const targetIndex = Math.max(0, currentIndex - 1);
-          const targetScroll = targetIndex === 0 ? 0 : boundaries[targetIndex - 1];
+          const targetStart = targetIndex === 0 ? 0 : boundaries[targetIndex - 1];
           const settleOffset =
             SHORT_PATH_STEPS[targetIndex].scene === 'GALLERY'
-              ? scrollTrackHeights[targetIndex] * 0.25
+              ? scrollTrackHeights[targetIndex] * 0.35
               : 0;
-          portalArea.scrollTo({ top: targetScroll + settleOffset, behavior: 'smooth' });
+          const destination = targetStart + settleOffset;
+
+          portalArea.scrollTo({ top: destination, behavior: 'auto' });
+          setScrollProgress(destination);
         }
       } else if (deltaY > 0) {
-        // SWIPE UP (GO FORWARD INTO NEXT SCENE)
+        // SWIPE UP -> NEXT SCENE
         if (currentIndex < SHORT_PATH_STEPS.length - 1) {
           e.preventDefault();
-          lastSwipeJumpRef.current = now;
+          sceneLockUntilRef.current = now + 500;
+
           const nextIndex = currentIndex + 1;
           const sceneStart = boundaries[currentIndex];
-          // Land 25% into Gallery so it is fully faded in & settled
+          // Park cleanly at 35% into Gallery so it doesn't bloom-and-collapse
           const settleOffset =
             SHORT_PATH_STEPS[nextIndex].scene === 'GALLERY'
-              ? scrollTrackHeights[nextIndex] * 0.25
+              ? scrollTrackHeights[nextIndex] * 0.35
               : 0;
-          portalArea.scrollTo({ top: sceneStart + settleOffset, behavior: 'smooth' });
+          const destination = sceneStart + settleOffset;
+
+          portalArea.scrollTo({ top: destination, behavior: 'auto' });
+          setScrollProgress(destination);
         }
       }
     };
@@ -132,7 +140,6 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
     const currentHeight = scrollTrackHeights[localIndex];
     const progress = Math.max(0, Math.min(1, (scrollProgress - start) / currentHeight));
 
-    // Begin crossfade transition at 80% through the current scene
     const OVERLAP = 0.80;
     const isInOverlap = progress > OVERLAP;
     const nextStep =
@@ -173,7 +180,6 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
         isFinal={timelineState.isFinal}
       />
 
-      {/* Virtual scroll track */}
       <div style={{ height: `calc(${totalVirtualHeight}px + 100vh)`, pointerEvents: 'none' }} />
     </div>
   );

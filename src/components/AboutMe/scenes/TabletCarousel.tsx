@@ -110,7 +110,7 @@ export const TabletCarousel: React.FC<TabletCarouselProps> = ({
       </div>
 
       <div className="tablet-carousel-hint">
-        // SWIPE_TO_BROWSE • TAP_TO_INSPECT
+        Horizontal Swipe to Explore • Tap to Inspect
       </div>
     </div>
   );

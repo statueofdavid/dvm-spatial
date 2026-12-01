@@ -7,6 +7,7 @@ import NeuralCore from './engine/NeuralCore';
 import NeuralExperience from './engine/NeuralExperience';
 import CTAPrompting from './engine/CTAPrompting';
 import FitCheck from './components/AboutMe/FitCheck';
+import { SwUpdateBanner } from './components/SwUpdateBanner';
 import ThemeToggle from './components/ThemeToggle';
 import MobileRadialMenu from './components/MobileRadialMenu';
 import A11yOverlay from './components/A11yOverlay';
@@ -145,6 +146,9 @@ export default function App() {
           lightMode={lightMode}
         />
       )}
+
+      {/* Service Worker Update Notification Banner */}
+      <SwUpdateBanner />
     </div>
   );
 }
