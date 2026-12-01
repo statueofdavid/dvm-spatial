@@ -121,31 +121,25 @@
   z-index: 10;
 }
 
-.m3-carousel-track {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  gap: 10px;
+.m3-carousel-stage {
+  position: relative;
   width: 100%;
-  height: clamp(230px, 38vh, 330px);
-  padding: 4px 25% 4px 4px;
-  box-sizing: border-box;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y;
-  scrollbar-width: none;
+  height: clamp(240px, 40vh, 340px);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
 
-.m3-carousel-track::-webkit-scrollbar {
-  display: none;
+.m3-carousel-stage:active {
+  cursor: grabbing;
 }
 
 .m3-carousel-item {
-  position: relative;
-  flex: 0 0 60px;
-  width: 60px;
+  position: absolute;
+  top: 0;
+  left: 0;
   height: 100%;
   padding: 0;
   margin: 0;
@@ -153,21 +147,11 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: #141414;
   overflow: hidden;
-  scroll-snap-align: start;
   cursor: pointer;
-  transition: flex-basis 0.28s cubic-bezier(0.2, 0, 0, 1),
-              width 0.28s cubic-bezier(0.2, 0, 0, 1),
-              border-color 0.25s ease;
+  will-change: transform, width;
 }
 
-.m3-carousel-item.is-medium {
-  flex: 0 0 132px;
-  width: 132px;
-}
-
-.m3-carousel-item.is-hero {
-  flex: 0 0 240px;
-  width: 240px;
+.m3-carousel-item[data-hero='true'] {
   border-color: rgba(255, 129, 10, 0.75);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
 }
@@ -177,29 +161,25 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: grayscale(85%) brightness(0.8);
-  transition: filter 0.3s ease;
   pointer-events: none;
-}
-
-.m3-carousel-item.is-hero .m3-carousel-img {
-  filter: grayscale(0%) brightness(1.05);
+  will-change: transform, filter;
 }
 
 .m3-carousel-badge {
   position: absolute;
-  left: 14px;
-  bottom: 12px;
+  left: 16px;
+  bottom: 14px;
   font-family: monospace;
   font-size: 11px;
   letter-spacing: 1.5px;
   color: #fff;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   padding: 4px 10px;
   border-radius: 999px;
   pointer-events: none;
+  white-space: nowrap;
 }
 
 .tablet-carousel-hint {
