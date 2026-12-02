@@ -1,50 +1,296 @@
-.bento-wrapper { width: 95%; max-width: 1400px; margin: 0 auto; padding: 20px 0; }
+.bento-wrapper {
+  width: 95%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 12px 0 64px;
+}
 
-/* MOBILE FILTER NAV */
-.matrix-filters { 
-  display: flex; gap: 15px; margin-bottom: 40px; 
-  /* Notice the change below! */
-  border-bottom: 1px solid var(--theme-border); 
-  padding-bottom: 20px; 
-  overflow-x: auto; justify-content: flex-start;
+.bento-intro {
+  margin-bottom: 20px;
+}
+
+.bento-subtitle {
+  font-family: monospace;
+  font-size: 13px;
+  opacity: 0.72;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* FILTER PILLS */
+.matrix-filters {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--theme-border);
+  padding-bottom: 16px;
+  overflow-x: auto;
+  justify-content: flex-start;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-.matrix-filters::-webkit-scrollbar { display: none; }
+.matrix-filters::-webkit-scrollbar {
+  display: none;
+}
 
-.matrix-filters button { background: transparent; border: 1px solid transparent; color: inherit; font-family: 'monospace'; font-size: 11px; letter-spacing: 2px; cursor: pointer; padding: 8px 16px; opacity: 0.4; transition: 0.3s; flex-shrink: 0; }
+.matrix-filters button {
+  background: transparent;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  color: inherit;
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  padding: 8px 16px;
+  min-height: 36px;
+  opacity: 0.68;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
 
-/* Notice the change below! */
-.matrix-filters button.active { opacity: 1; border-color: var(--theme-accent); color: var(--theme-accent); }
+.matrix-filters button:hover,
+.matrix-filters button:focus-visible {
+  opacity: 1;
+  border-color: var(--theme-accent);
+  outline: none;
+}
 
-.bento-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); grid-auto-rows: 300px; gap: 20px; width: 100%; }
-.bento-tile { text-decoration: none; padding: 24px; border: 1px solid; color: inherit; display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.matrix-filters button.active {
+  opacity: 1;
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+  background: rgba(255, 129, 10, 0.12);
+}
 
-/* Notice the change below! */
-.bento-tile:hover { transform: translateY(-5px); border-color: var(--theme-accent); }
+/* DESKTOP (3-Column Asymmetric Bento Grid) */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(220px, auto);
+  grid-auto-flow: dense;
+  gap: 18px;
+  width: 100%;
+}
 
-.tile-locked .main-text { font-size: 16px; color: #ff0055 !important; text-shadow: 0 0 15px rgba(255, 0, 85, 0.4); letter-spacing: 2px; }
-.tile-locked .sub-text { opacity: 0.3; font-style: italic; }
+.bento-tile {
+  text-decoration: none;
+  padding: 22px;
+  border: 1px solid;
+  border-radius: 20px;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
 
-.tile-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-.tile-icon { font-size: 28px; display: flex; align-items: center; justify-content: center; }
-.tile-label { font-family: 'monospace'; font-size: 9px; display: flex; flex-direction: column; }
-.label-name { font-weight: 900; }
+.bento-tile:hover,
+.bento-tile:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--theme-accent) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+  outline: none;
+}
 
-.main-text { font-size: 18px; line-height: 1.2; margin: 10px 0; text-transform: uppercase; font-weight: 800; }
-.sub-text { font-family: 'monospace'; font-size: 10px; opacity: 0.5; }
+.bento-span-2 {
+  grid-column: span 2;
+}
 
-/* Notice the change below! */
-.tile-footer { display: flex; justify-content: space-between; font-family: 'monospace'; font-size: 8px; opacity: 0.4; border-top: 1px solid var(--theme-border); padding-top: 15px; margin-top: auto; align-items: center; }
+/* Places the top hero card on columns 2-3 (Right) while item #2 slots into column 1 (Left) via dense flow */
+.bento-hero-right {
+  grid-column: 2 / span 2;
+}
 
-/* --- GitHub specific styles below --- */
-.github-native-content { display: flex; flex-direction: column; height: 100%; padding: 10px 0; gap: 15px; }
-.gh-identity-row { display: flex; justify-content: space-between; align-items: center; font-family: 'monospace'; font-weight: 900; letter-spacing: 1px; }
-.gh-repo-main { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-.gh-privacy-tag { font-size: 9px; padding: 2px 8px; background: rgba(255,255,255,0.08); border-radius: 12px; opacity: 0.6; }
-.gh-commit-row { display: flex; align-items: flex-start; gap: 10px; font-family: 'monospace'; font-size: 13px; line-height: 1.4; opacity: 0.9; }
-.gh-history-icon { margin-top: 3px; opacity: 0.5; }
-.gh-metrics-row { margin-top: auto; display: flex; gap: 20px; font-family: 'monospace'; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
-.metric-item { display: flex; align-items: center; gap: 5px; }
+/* HERO "MAIN DISH" BENTO TILE */
+.bento-hero {
+  min-height: 265px;
+  padding: 28px;
+  border-width: 1.5px;
+}
 
-@media (max-width: 768px) { .bento-grid { grid-template-columns: 1fr; grid-auto-rows: auto; } }
+.bento-hero .main-text {
+  font-size: clamp(20px, 2.3vw, 26px);
+  line-height: 1.25;
+}
+
+.tile-standby {
+  opacity: 0.78;
+}
+
+.tile-standby:hover {
+  opacity: 1;
+}
+
+.tile-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tile-icon {
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tile-label {
+  font-family: monospace;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label-name {
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+.label-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.72;
+  font-size: 10px;
+}
+
+.tile-launch-icon {
+  margin-left: auto;
+  font-size: 18px;
+  opacity: 0.55;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.bento-tile:hover .tile-launch-icon {
+  transform: translate(2px, -2px);
+  opacity: 1;
+}
+
+.tile-body {
+  margin: 4px 0 16px;
+}
+
+.main-text {
+  font-size: 17px;
+  line-height: 1.35;
+  margin: 6px 0;
+  font-weight: 700;
+}
+
+.sub-text {
+  font-family: monospace;
+  font-size: 12px;
+  opacity: 0.7;
+  line-height: 1.4;
+}
+
+.tile-footer {
+  display: flex;
+  justify-content: space-between;
+  font-family: monospace;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  opacity: 0.65;
+  border-top: 1px solid var(--theme-border);
+  padding-top: 12px;
+  margin-top: auto;
+  align-items: center;
+}
+
+/* GitHub Native Island Styling */
+.github-native-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gh-identity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: monospace;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.gh-repo-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.gh-privacy-tag {
+  font-size: 10px;
+  padding: 3px 10px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  border-radius: 999px;
+}
+
+.gh-commit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gh-history-icon {
+  margin-top: 3px;
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.gh-metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  opacity: 0.8;
+}
+
+.metric-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* TABLET (2-Column Asymmetric Bento Grid) */
+@media (max-width: 1024px) {
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bento-hero,
+  .bento-hero-right,
+  .bento-tail-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* CANDY BAR / MOBILE (1-Column Clean Vertical Stack) */
+@media (max-width: 680px) {
+  .bento-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bento-span-2,
+  .bento-hero,
+  .bento-hero-right,
+  .bento-tail-wide {
+    grid-column: span 1;
+    min-height: auto;
+    padding: 22px;
+  }
+}

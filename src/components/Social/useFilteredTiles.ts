@@ -1,15 +1,24 @@
 import { useMemo } from 'react';
 import { SocialTiles } from '../../data/SocialTiles';
+import { TelemetryState } from './useSocialDataUplink';
 
-export function useFilteredTiles(activeFilter: string, telemetry: any) {
+export function useFilteredTiles(activeFilter: string, telemetry: TelemetryState) {
   return useMemo(() => {
     return [...SocialTiles]
-      .filter(t => activeFilter === 'ALL' || t.category.toUpperCase() === activeFilter)
+      .filter((t) => activeFilter === 'ALL' || t.category.toUpperCase() === activeFilter)
       .sort((a, b) => {
-        // Your original sorting logic is completely restored!
-        const statusA = telemetry[a.id]?.status === 'ONLINE' ? 0 : 1;
-        const statusB = telemetry[b.id]?.status === 'ONLINE' ? 0 : 1;
-        return statusA - statusB;
+        const nodeA = typeof telemetry[a.id] === 'object' ? (telemetry[a.id] as any) : null;
+        const nodeB = typeof telemetry[b.id] === 'object' ? (telemetry[b.id] as any) : null;
+
+        const onlineA = nodeA?.status === 'ONLINE' ? 0 : 1;
+        const onlineB = nodeB?.status === 'ONLINE' ? 0 : 1;
+
+        if (onlineA !== onlineB) return onlineA - onlineB;
+
+        // Bubble most recent activity to slot #1
+        const timeA = nodeA?.timestamp || 0;
+        const timeB = nodeB?.timestamp || 0;
+        return timeB - timeA;
       });
-  }, [activeFilter, telemetry]); // <-- Don't forget to add telemetry to the dependency array!
+  }, [activeFilter, telemetry]);
 }
