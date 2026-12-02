@@ -20,7 +20,7 @@ export const SocialTiles = [
   { id: 'stackoverflow', name: 'STACK_OVERFLOW', iconName: 'stackoverflow', category: 'Social', size: 'small', url: 'https://stackoverflow.com/users/6732430/dvm' },
   { id: 'linkedin', name: 'LINKEDIN', iconName: 'linkedin', category: 'Social', size: 'small', url: 'https://linkedin.com/in/dmill' },
   { id: 'twitter', name: 'X_TWITTER', iconName: 'twitter', category: 'Social', size: 'small', url: 'https://twitter.com/StatueOfDavid' },
-  { id: 'substack', name: 'SUBSTACK', iconName: 'substack', category: 'Social', size: 'small', url: 'https://statueofdavid.substack.com' },
+  { id: 'substack', name: 'SUBSTACK', iconName: 'substack', category: 'Social', size: 'small', url: 'https://sodvm.substack.com/feed' },
   { id: 'reddit', name: 'REDDIT', iconName: 'reddit', category: 'Social', size: 'small', url: 'https://www.reddit.com/user/declaredspace/' },
   { id: 'medium', name: 'MEDIUM', iconName: 'medium', category: 'Social', size: 'small', url: 'https://medium.com/@declaredspace' },
   { id: 'meetup', name: 'MEETUP', iconName: 'meetup', category: 'Social', size: 'small', url: 'https://meetup.com' },

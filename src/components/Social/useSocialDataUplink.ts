@@ -5,6 +5,8 @@ export interface TelemetryNode {
   status: 'ONLINE' | 'OFFLINE' | 'ERROR' | 'LOCKED';
   code: number;
   auth: string;
+  timestamp?: number;
+  relativeTime?: string;
   main?: string;
   sub?: string;
   language?: string;
@@ -12,160 +14,264 @@ export interface TelemetryNode {
   velocity?: number;
   repos?: number;
   meta?: number;
+  latencyMs?: number;
 }
 
 export type TelemetryState = {
   isLoading: boolean;
-} & Record<string, TelemetryNode | boolean | undefined>;
+  uplinkTier?: 'LOCAL_CACHE' | 'EDGE_PROXY' | 'DIRECT_FALLBACK' | 'STANDBY';
+} & Record<string, TelemetryNode | boolean | string | undefined>;
+
+const CACHE_KEY = 'dvm_social_uplink_v3';
+
+function formatRelativeTime(ts?: number): string {
+  if (!ts) return 'LIVE';
+  const diffMins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+  if (diffMins < 60) return `${diffMins}M AGO`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}H AGO`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}D AGO`;
+}
+
+function hydrateRelativeTimes(nodes: Record<string, TelemetryNode>): Record<string, TelemetryNode> {
+  const hydrated: Record<string, TelemetryNode> = {};
+  for (const [key, node] of Object.entries(nodes)) {
+    hydrated[key] = node.timestamp
+      ? { ...node, relativeTime: formatRelativeTime(node.timestamp) }
+      : node;
+  }
+  return hydrated;
+}
 
 export function useSocialDataUplink(): TelemetryState {
-  const [telemetry, setTelemetry] = useState<TelemetryState>({
-    isLoading: true
-  });
-
-  const createLockedNode = (authType: string, subText: string, code = 401): TelemetryNode => ({
-    status: 'LOCKED',
-    code,
-    auth: authType,
-    main: 'DATA_STREAM_ENCRYPTED',
-    sub: subText
+  const [telemetry, setTelemetry] = useState<TelemetryState>(() => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        logger.debug('[Uplink] Hydrated instant snapshot from localStorage', {
+          cachedAt: parsed.cachedAt,
+        });
+        return {
+          ...hydrateRelativeTimes(parsed.nodes),
+          isLoading: false,
+          uplinkTier: 'LOCAL_CACHE',
+        };
+      }
+    } catch (err) {
+      logger.warn('[Uplink] Failed to read localStorage cache', err);
+    }
+    return { isLoading: true, uplinkTier: 'STANDBY' };
   });
 
   useEffect(() => {
-    async function syncUplink(): Promise<void> {
+    let cancelled = false;
+
+    const createStandbyNode = (
+      authType: string,
+      mainText: string,
+      subText: string,
+      code = 200
+    ): TelemetryNode => ({
+      status: 'LOCKED',
+      code,
+      auth: authType,
+      timestamp: 0,
+      main: mainText,
+      sub: subText,
+    });
+
+    const buildStandbyNodes = (): Record<string, TelemetryNode> => ({
+      // --- TECH ---
+      gitlab: createStandbyNode('MIRRORS', '@statueofdavid', 'Source mirrors & CI pipelines'),
+      digitalocean: createStandbyNode('INFRA', 'Cloud & Droplets', 'Hosting & edge infrastructure'),
+      stackoverflow: createStandbyNode('Q&A_ARCHIVE', 'users/6732430/dvm', 'Developer answers & debugging'),
+      namecheap: createStandbyNode('DNS_ROOT', 'declared.space', 'Domain registry & routing'),
+      leetcode: createStandbyNode('KATAS', '@statueofdavid', 'Algorithm & data structure drills'),
+
+      // --- SOCIAL ---
+      linkedin: createStandbyNode('NETWORK', 'in/dmill', 'Career timeline & direct messages'),
+      twitter: createStandbyNode('DISPATCH', '@StatueOfDavid', 'Short-form thoughts & build logs'),
+      reddit: createStandbyNode('THREADS', 'u/declaredspace', 'Maker, Linux & spatial communities'),
+      medium: createStandbyNode('ESSAYS', '@declaredspace', 'Long-form technical writing'),
+      meetup: createStandbyNode('IN_PERSON', 'Local Builder Sync', 'Community meetups & workshops'),
+
+      // --- GAMES ---
+      steam: createStandbyNode('PC_RIG', 'id/statueofdavid', 'Game library & co-op sessions'),
+      epic: createStandbyNode('UNREAL', 'Epic Storefront', 'PC titles & 3D engine tools'),
+      zwift: createStandbyNode('ENDURANCE', 'Watopia Rides', 'Indoor cycling & elevation logs'),
+
+      // --- LEARNING ---
+      duolingo: createStandbyNode('STREAK', '@statueofdavid', 'Daily language drills & XP'),
+      monkeytype: createStandbyNode('WPM_LAB', 'Keystroke Velocity', 'Mechanical keyboard speed tests'),
+
+      // --- DONATE ---
+      venmo: createStandbyNode('TIP_JAR', '@dlibd', 'Fuel coffee & solder for the next build'),
+    });
+
+    async function fetchDirectFallback(): Promise<Record<string, TelemetryNode>> {
       const results: Record<string, TelemetryNode> = {};
 
-      // 1. GITHUB UPLINK
+      // 1. GitHub direct
       try {
+        const t0 = performance.now();
         const ghRes = await fetch('https://api.github.com/users/statueofdavid/events/public');
-        results.github = { status: ghRes.ok ? 'ONLINE' : 'ERROR', code: ghRes.status, auth: 'PUBLIC_BEARER' };
         if (ghRes.ok) {
           const events = await ghRes.json();
           const latest = events.find((e: { repo?: unknown }) => e.repo) || events[0];
-          const rolling24h = new Date(Date.now() - 86400000);
-          const vel = events.filter((e: { created_at: string }) => new Date(e.created_at) > rolling24h).length;
+          const rolling24h = Date.now() - 86400000;
+          const vel = events.filter((e: { created_at: string }) => new Date(e.created_at).getTime() > rolling24h).length;
           if (latest) {
-            const repoRes = await fetch(`https://api.github.com/repos/${latest.repo.name}`);
-            const userRes = await fetch(`https://api.github.com/users/statueofdavid`);
+            const ts = latest.created_at ? new Date(latest.created_at).getTime() : Date.now();
+            const [repoRes, userRes] = await Promise.all([
+              fetch(`https://api.github.com/repos/${latest.repo.name}`),
+              fetch('https://api.github.com/users/statueofdavid'),
+            ]);
             const [repo, user] = await Promise.all([repoRes.json(), userRes.json()]);
             results.github = {
-              ...results.github,
-              main: latest.payload?.commits?.[0]?.message?.toUpperCase() || latest.type.replace('Event', '').toUpperCase(),
-              sub: latest.repo.name.split('/')[1]?.toUpperCase(),
-              language: repo.language?.toUpperCase() || 'UNKNOWN',
+              status: 'ONLINE',
+              code: 200,
+              auth: 'DIRECT_PUBLIC',
+              timestamp: ts,
+              main: latest.payload?.commits?.[0]?.message || latest.type.replace('Event', ''),
+              sub: latest.repo.name.split('/')[1] || latest.repo.name,
+              language: repo.language?.toUpperCase() || 'TYPESCRIPT',
               stars: repo.stargazers_count || 0,
               velocity: vel,
               repos: user.public_repos || 0,
-            };
-          }
-        }
-      } catch {
-        results.github = { status: 'ERROR', code: 500, auth: 'FAIL' };
-      }
-
-      // 2. DEVTO UPLINK
-      try {
-        const dtRes = await fetch('https://dev.to/api/articles?username=statueofdavid');
-        results.devto = { status: dtRes.ok ? 'ONLINE' : 'ERROR', code: dtRes.status, auth: 'PUBLIC_GET' };
-        if (dtRes.ok) {
-          const posts = await dtRes.json();
-          if (posts.length > 0) {
-            results.devto = { 
-              ...results.devto, 
-              main: posts[0].title.toUpperCase(), 
-              sub: posts[0].tag_list?.join(' :: ').toUpperCase() || 'TECHNICAL_ENTRY', 
-              meta: posts[0].public_reactions_count 
-            };
-          }
-        }
-      } catch {
-        results.devto = { status: 'ERROR', code: 500, auth: 'FAIL' };
-      }
-
-      // 3. SUBSTACK UPLINK
-      const substackUrl = 'https://statueofdavid.substack.com/feed';
-      try {
-        const ssRes = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(substackUrl)}`);
-        if (!ssRes.ok || ssRes.status === 422) {
-          const fallbackRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(substackUrl)}`);
-          if (fallbackRes.ok) {
-            const data = await fallbackRes.json();
-            const titleMatch = (data.contents as string).match(/<item>[\s\S]*?<title><!\[CDATA\[(.*?)\]\]><\/title>/) || 
-                               (data.contents as string).match(/<item>[\s\S]*?<title>(.*?)<\/title>/);
-            results.substack = { 
-              status: 'ONLINE', 
-              code: 200, 
-              auth: 'FALLBACK_PROXY',
-              main: titleMatch ? titleMatch[1].toUpperCase().replace('<![CDATA[', '').replace(']]>', '') : 'LATEST_DISPATCH_ENCRYPTED'
+              latencyMs: Math.round(performance.now() - t0),
             };
           }
         } else {
-          const feed = await ssRes.json();
-          results.substack = { 
-            status: 'ONLINE', 
-            code: 200, 
-            auth: 'CORS_PROXY', 
-            main: feed.items?.[0]?.title?.toUpperCase() || 'LATEST_DISPATCH_ENCRYPTED' 
-          };
+          logger.warn('[Uplink:Direct] GitHub returned non-OK', { status: ghRes.status });
         }
-      } catch {
-        results.substack = { status: 'OFFLINE', code: 408, auth: 'FAIL' };
+      } catch (err) {
+        logger.error('[Uplink:Direct] GitHub fetch failed', err);
       }
 
-      // --- TECH ---
-      results.gitlab = createLockedNode('SSH_KEY_REQUIRED', 'RSA_4096 // SOURCE_MIRROR_LOCKED');
-      results.digitalocean = createLockedNode('API_SECRET_REQUIRED', 'DROPLET_STATUS // ZONE_TRANS_LOCKED');
-      results.stackoverflow = createLockedNode('OAUTH_2.0_READ', 'REPUTATION_DATA // SIGNAL_ENCRYPTED');
-      results.namecheap = createLockedNode('API_WHITELIST_PENDING', 'DOMAIN_REGISTRY // VAULT_LOCKED');
-      results.w3schools = createLockedNode('SESSION_TOKEN', 'LEARNING_PATH // MODULE_ENCRYPTED');
+      // 2. Dev.to direct
+      try {
+        const t0 = performance.now();
+        const dtRes = await fetch('https://dev.to/api/articles?username=statueofdavid');
+        if (dtRes.ok) {
+          const posts = await dtRes.json();
+          if (posts.length > 0) {
+            const ts = posts[0].published_at ? new Date(posts[0].published_at).getTime() : Date.now();
+            results.devto = {
+              status: 'ONLINE',
+              code: 200,
+              auth: 'DIRECT_PUBLIC',
+              timestamp: ts,
+              main: posts[0].title,
+              sub: posts[0].tag_list?.map((t: string) => `#${t}`).join(' ') || 'Technical Essay',
+              meta: posts[0].public_reactions_count,
+              latencyMs: Math.round(performance.now() - t0),
+            };
+          }
+        }
+      } catch (err) {
+        logger.error('[Uplink:Direct] Dev.to fetch failed', err);
+      }
 
-      // --- SOCIAL ---
-      results.linkedin = createLockedNode('OAUTH_2.0_REQUIRED', 'MEMBER_PROFILE // HANDSHAKE_PENDING');
-      results.twitter = createLockedNode('OAUTH_2.0_PKCE', 'BROADCAST_FEED // RATE_LIMIT_PROTECTION');
-      results.instagram = createLockedNode('MFA_CHALLENGE', 'GRAPH_API // 2FA_VAULT_SECURED', 403);
-      results.reddit = createLockedNode('OAUTH_2.0_BEARER', 'USER_KARMA // API_V1_ENCRYPTED');
-      results.quora = createLockedNode('AUTH_TOKEN_MISSING', 'KNOWLEDGE_CONTRIB // FEED_LOCKED');
-      results.meetup = createLockedNode('API_V3_KEY', 'PHYSICAL_SYNC // LOCAL_NETWORK_VAULT');
-      results.google = createLockedNode('OAUTH_2.0_READONLY', 'SEARCH_HISTORY // PATTERN_ANALYSIS');
-      results.youtube = createLockedNode('API_V3_RESTRICTED', 'CONTENT_CONSUMPTION // ENCRYPTED_VOD');
+      // 3. Substack (@sodvm) direct via CORS fallback
+      const substackUrl = 'https://sodvm.substack.com/feed';
+      try {
+        const t0 = performance.now();
+        const ssRes = await fetch(
+          `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(substackUrl)}`
+        );
+        if (ssRes.ok) {
+          const feed = await ssRes.json();
+          const item = feed.items?.[0];
+          const ts = item?.pubDate ? new Date(item.pubDate).getTime() : Date.now();
+          results.substack = {
+            status: 'ONLINE',
+            code: 200,
+            auth: 'DIRECT_RSS',
+            timestamp: ts,
+            main: item?.title || 'Latest Dispatch on @sodvm',
+            sub: 'substack.com/@sodvm',
+            latencyMs: Math.round(performance.now() - t0),
+          };
+        }
+      } catch (err) {
+        logger.warn('[Uplink:Direct] Substack RSS fallback failed', err);
+      }
 
-      // --- GAMES ---
-      results.steam = createLockedNode('OPENID_HANDSHAKE', 'LIBRARY_SYNC // DRM_PROTECTION');
-      results.epic = createLockedNode('OAUTH_2.0_READ', 'GAME_VAULT // ENTITLEMENT_LOCKED');
-      results.twokay = createLockedNode('ACCOUNT_HANDSHAKE', 'PROFILE_SYNC // REGISTRY_LOCKED');
-      results.oculus = createLockedNode('MFA_CHALLENGE', 'SPATIAL_IDENTITY // PHONE_SYNC_REQUIRED', 403);
-      results.zwift = createLockedNode('FITNESS_AUTH', 'BIOMETRIC_DATA // SIGNAL_ENCRYPTED');
+      return results;
+    }
 
-      // --- LEARNING ---
-      results.leetcode = createLockedNode('SESSION_TOKEN', 'CODING_METRICS // XP_VAULT_LOCKED');
-      results.duolingo = createLockedNode('JWT_AUTHORIZATION', 'XP_STREAM // COGNITIVE_SYNC_PENDING');
-      results.monkeytype = createLockedNode('TOKEN_REQUIRED', 'TYPING_VELOCITY // WPM_ENCRYPTED');
-      results.codingbat = createLockedNode('LOGIN_REQUIRED', 'LOGIC_PROGRESS // ARCHIVE_LOCKED');
+    async function syncUplink(): Promise<void> {
+      const cycleStart = performance.now();
+      let liveNodes: Record<string, TelemetryNode> = {};
+      let resolvedTier: 'EDGE_PROXY' | 'DIRECT_FALLBACK' = 'EDGE_PROXY';
 
-      // --- DONATE ---
-      results.venmo = createLockedNode('SECURE_GATEWAY', 'TRANSACTION_VAULT // SSL_LOCKED', 402);
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 3500);
 
-      setTelemetry(prev => ({ ...prev, ...results, isLoading: false }));
+        const edgeRes = await fetch('/api/uplink', { signal: controller.signal });
+        window.clearTimeout(timer);
+
+        if (!edgeRes.ok) {
+          throw new Error(`Edge proxy HTTP ${edgeRes.status}`);
+        }
+
+        const payload = await edgeRes.json();
+        liveNodes = payload.nodes || {};
+
+        const onlineCount = Object.values(liveNodes).filter((n) => n?.status === 'ONLINE').length;
+        if (onlineCount === 0) {
+          throw new Error('Edge proxy returned 0 online nodes');
+        }
+
+        logger.debug('[Uplink] Tier 1 EDGE_PROXY succeeded', {
+          durationMs: Math.round(performance.now() - cycleStart),
+          onlineNodes: Object.keys(liveNodes),
+        });
+      } catch (edgeErr) {
+        resolvedTier = 'DIRECT_FALLBACK';
+        logger.warn('[Uplink] Tier 1 EDGE_PROXY degraded — engaging Tier 2 DIRECT_FALLBACK', {
+          reason: edgeErr instanceof Error ? edgeErr.message : String(edgeErr),
+        });
+        liveNodes = await fetchDirectFallback();
+        logger.debug('[Uplink] Tier 2 DIRECT_FALLBACK completed', {
+          durationMs: Math.round(performance.now() - cycleStart),
+          onlineNodes: Object.keys(liveNodes),
+        });
+      }
+
+      if (cancelled) return;
+
+      const mergedNodes = hydrateRelativeTimes({
+        ...buildStandbyNodes(),
+        ...liveNodes,
+      });
+
+      setTelemetry({
+        ...mergedNodes,
+        isLoading: false,
+        uplinkTier: resolvedTier,
+      });
+
+      try {
+        localStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({ cachedAt: Date.now(), nodes: mergedNodes })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
     }
 
     void syncUplink();
     const heartbeat = setInterval(syncUplink, 300000);
-    return () => clearInterval(heartbeat);
+    return () => {
+      cancelled = true;
+      clearInterval(heartbeat);
+    };
   }, []);
 
-  useEffect(() => {
-    if (telemetry.isLoading) return; 
-
-    const offlineNodes = Object.entries(telemetry).filter(([key, data]) => 
-      key !== 'isLoading' && typeof data === 'object' && data?.status !== 'ONLINE'
-    );
-    
-    if (offlineNodes.length > 0) {
-      logger.warn(`TELEMETRY_PARTIAL_OFFLINE`, { count: offlineNodes.length, nodes: offlineNodes.map(n => n[0]) });
-    } else {
-      logger.debug(`TELEMETRY_UPLINK_STABLE`);
-    }
-  }, [telemetry]);
-
-  return telemetry; 
+  return telemetry;
 }
