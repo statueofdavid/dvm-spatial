@@ -1,12 +1,7 @@
-export function registerServiceWorker(): void {
+export function registerBrowserCache(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
     return;
   }
-
-  // Avoid running SW caching while in active local Vite development
-  // if (import.meta.env.DEV) {
-  //   return;
-  // }
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
