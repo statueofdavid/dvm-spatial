@@ -6,6 +6,7 @@ import Future from './scenes/Future';
 import './AboutMeTimeline.css';
 
 interface SceneDirectorProps {
+  lightMode?: boolean;
   currentStep: StoryStep;
   progress: number;
   nextStep?: StoryStep | null;
@@ -20,6 +21,7 @@ const SceneMap: Partial<Record<SceneType, React.FC<any>>> = {
 };
 
 const SceneDirector: React.FC<SceneDirectorProps> = ({ 
+  lightMode = false,
   currentStep, 
   progress, 
   nextStep, 
@@ -39,6 +41,7 @@ const SceneDirector: React.FC<SceneDirectorProps> = ({
       {ActiveScene && (
         <div style={{ opacity: activeOpacity, width: '100%', height: '100%' }}>
           <ActiveScene 
+            lightMode={lightMode}
             progress={progress} 
             step={currentStep} 
             isExiting={Boolean(nextStep)}
@@ -60,6 +63,7 @@ const SceneDirector: React.FC<SceneDirectorProps> = ({
           }}
         >
           <NextScene 
+            lightMode={lightMode}
             progress={0} 
             isEntering={true} 
             step={nextStep} 
