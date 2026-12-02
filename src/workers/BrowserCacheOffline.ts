@@ -55,8 +55,8 @@ sw.addEventListener('fetch', (event: FetchEvent) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  // Do not cache external telemetry APIs (GitHub, Dev.to, Substack)
-  if (url.origin !== sw.location.origin) return;
+  // Do not cache external telemetry APIs or same-origin /api/* edge routes
+  if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/')) return;
 
   // Network-First for HTML / navigation so new deploys are discovered immediately
   if (

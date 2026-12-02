@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build:sw": "esbuild src/workers/ServiceWorker.ts --bundle --minify --format=esm --outfile=public/sw.js",
+    "build:sw": "esbuild src/workers/BrowserCacheOffline.ts --bundle --minify --format=esm --outfile=public/sw.js",
     "build:vault": "npx tsx scripts/packVault.ts",
     "build": "npm run build:vault && npm run build:sw && tsc && vite build",
     "lint": "eslint .",
