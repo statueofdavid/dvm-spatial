@@ -3,6 +3,7 @@ import { VscChevronDown } from 'react-icons/vsc';
 import { useIsMobile } from '../../hooks/useIsMobile'; 
 
 interface ScrollGuideProps {
+  lightMode?: boolean;
   scrollProgress: number;
   isFinal?: boolean;
 }

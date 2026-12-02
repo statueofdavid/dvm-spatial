@@ -8,6 +8,7 @@ import { PhotoLightbox, SelectedPhoto } from './PhotoLightBox';
 import './style/Gallery.css';
 
 interface GalleryProps {
+  lightMode?: boolean;
   progress: number;
   step: StoryStep;
   isExiting?: boolean;
@@ -16,6 +17,7 @@ interface GalleryProps {
 }
 
 const Gallery: React.FC<GalleryProps> = ({
+  lightMode = false,
   progress,
   step,
   isExiting = false,
@@ -78,7 +80,6 @@ const Gallery: React.FC<GalleryProps> = ({
             className="parallax-text gallery-narrative"
             style={{ opacity: isExiting ? Math.max(0, 1 - exitFactor) : 1 }}
           >
-            <h2 className="layer-tag">// {step.tag}</h2>
             <p className="large-quip">{step.text}</p>
             <button
               type="button"
@@ -94,7 +95,7 @@ const Gallery: React.FC<GalleryProps> = ({
       <PhotoLightbox photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
 
       {showCubeGame && (
-        <CubeGame onClose={() => setShowCube(false)} images={safeImages} />
+        <CubeGame lightMode={lightMode} onClose={() => setShowCube(false)} images={safeImages} />
       )}
     </>
   );

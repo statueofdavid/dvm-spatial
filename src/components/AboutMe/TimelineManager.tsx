@@ -14,7 +14,7 @@ interface TimelineManagerProps {
 const SHORT_PATH_INDICES = [0, 1, 8];
 const SHORT_PATH_STEPS = SHORT_PATH_INDICES.map((i) => storySteps[i]);
 
-export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, onExit }) => {
+export const TimelineManager: React.FC<TimelineManagerProps> = ({ lightMode, onNavigate, onExit }) => {
   const [scrollProgress, setScrollProgress] = useState(0);
   const ticking = useRef(false);
   const viewportTier = useViewportTier();
@@ -168,6 +168,7 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
       </div>
 
       <SceneDirector
+        lightMode={lightMode}
         currentStep={timelineState.currentStep}
         progress={timelineState.progress}
         nextStep={timelineState.nextStep}
@@ -176,6 +177,7 @@ export const TimelineManager: React.FC<TimelineManagerProps> = ({ onNavigate, on
       />
 
       <ScrollGuide
+        lightMode={lightMode}
         scrollProgress={scrollProgress}
         isFinal={timelineState.isFinal}
       />
