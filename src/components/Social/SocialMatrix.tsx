@@ -171,7 +171,7 @@ export default function SocialMatrix({ lightMode }: SocialMatrixProps): React.JS
                     <span className="label-status">
                       {isOnline ? (
                         <>
-                          <VscPulse style={{ color: '#10b981' }} /> LATEST • {liveData.relativeTime || 'LIVE'}
+                          <VscPulse style={{ color: '#10b981' }} /> Latest • {liveData.relativeTime || 'LIVE'}
                         </>
                       ) : (
                         liveData.auth
@@ -191,7 +191,7 @@ export default function SocialMatrix({ lightMode }: SocialMatrixProps): React.JS
                           <VscRepo className="gh-repo-icon" />
                           <span className="gh-repo-name">{liveData.sub}</span>
                         </div>
-                        <span className="gh-privacy-tag">PUBLIC REPO</span>
+                        <span className="gh-privacy-tag">Public Repo</span>
                       </div>
 
                       <div className="gh-commit-row">
@@ -202,7 +202,7 @@ export default function SocialMatrix({ lightMode }: SocialMatrixProps): React.JS
                       <div className="gh-metrics-row">
                         <span className="metric-item">
                           <VscCircleFilled style={{ color: '#f1e05a' }} />{' '}
-                          {liveData.language || 'TYPESCRIPT'}
+                          {liveData.language || 'Other'}
                         </span>
                         <span className="metric-item">
                           <VscStarFull /> {liveData.stars || 0}
@@ -220,8 +220,8 @@ export default function SocialMatrix({ lightMode }: SocialMatrixProps): React.JS
                 </div>
 
                 <div className="tile-footer">
-                  <span>{isHero ? 'MOST RECENT ACTIVITY' : isOnline ? 'LIVE STREAM' : 'PROFILE OUTPOST'}</span>
-                  <span>{isMobile ? 'OPEN IN APP →' : 'OPEN CHANNEL →'}</span>
+                  <span>{isHero ? 'Most Recent Activity' : isOnline ? 'Live Stream' : 'Profile Outpost'}</span>
+                  <span>{isMobile ? 'Open in App →' : 'Open Channel →'}</span>
                 </div>
               </a>
             );
