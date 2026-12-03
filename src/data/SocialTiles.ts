@@ -26,14 +26,14 @@ export const SocialTiles = [
   { id: 'meetup', name: 'MEETUP', iconName: 'meetup', category: 'Social', size: 'small', url: 'https://meetup.com' },
   
   // --- GAMES ---
-  { id: 'steam', name: 'STEAM', iconName: 'steam', category: 'Games', size: 'small', url: 'https://steamcommunity.com/id/statueofdavid' },
+  { id: 'steam', name: 'STEAM', iconName: 'steam', category: 'Games', size: 'small', url: 'https://steamcommunity.com/id/dlibd' },
   { id: 'epic', name: 'EPIC_GAMES', iconName: 'epic', category: 'Games', size: 'small', url: 'https://www.epicgames.com/' },
   { id: 'zwift', name: 'ZWIFT', iconName: 'zwift', category: 'Games', size: 'small', url: 'https://zwift.com' },
   
   // --- LEARNING ---
   { id: 'duolingo', name: 'DUOLINGO', iconName: 'duolingo', category: 'Learning', size: 'small', url: 'https://duolingo.com/profile/statueofdavid' },
-  { id: 'monkeytype', name: 'MONKEYTYPE', iconName: 'monkeytype', category: 'Learning', size: 'small', url: 'https://monkeytype.com' },
-  
+  { id: 'monkeytype', name: 'MONKEYTYPE', iconName: 'monkeytype', category: 'Learning', size: 'small', url: 'https://monkeytype.com/profile/sandyp' },
+
   // --- DONATE ---
   { id: 'venmo', name: 'VENMO', iconName: 'venmo', category: 'Donate', size: 'small', url: 'https://venmo.com/dlibd' },
 ];

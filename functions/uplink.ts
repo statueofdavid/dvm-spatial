@@ -135,7 +135,7 @@ export const onRequestGet = async (context: PagesContext): Promise<Response> => 
       };
     })(),
 
-    // 4. Steam (Secret: STEAM_TOKEN — resolves vanity URL 'statueofdavid' automatically)
+    // 4. Steam (Secret: STEAM_TOKEN — resolves vanity URL 'dlibd' automatically)
     (async () => {
       const t0 = Date.now();
       if (!context.env.STEAM_TOKEN) {
@@ -144,7 +144,7 @@ export const onRequestGet = async (context: PagesContext): Promise<Response> => 
       }
       const key = encodeURIComponent(context.env.STEAM_TOKEN);
       const vanityRes = await fetch(
-        `https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key=${key}&vanityurl=statueofdavid`
+        `https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key=${key}&vanityurl=dlibd`
       );
       if (!vanityRes.ok) {
         results.steam = { status: 'ERROR', code: vanityRes.status, auth: 'EDGE_TOKEN', latencyMs: Date.now() - t0 };
@@ -153,7 +153,13 @@ export const onRequestGet = async (context: PagesContext): Promise<Response> => 
       const vanityJson: any = await vanityRes.json();
       const steamId = vanityJson?.response?.steamid;
       if (!steamId) {
-        results.steam = { status: 'ERROR', code: 404, auth: 'EDGE_TOKEN', main: 'Vanity ID unresolved', latencyMs: Date.now() - t0 };
+        results.steam = {
+          status: 'ERROR',
+          code: 404,
+          auth: 'EDGE_TOKEN',
+          main: 'Vanity ID "dlibd" unresolved',
+          latencyMs: Date.now() - t0,
+        };
         return;
       }
 
@@ -183,7 +189,7 @@ export const onRequestGet = async (context: PagesContext): Promise<Response> => 
         main: activeGame ? `In-Game: ${activeGame}` : `Steam ${personaState}`,
         sub: topRecent
           ? `${topRecent.name} (${Math.round((topRecent.playtime_2weeks || 0) / 60)}h / 2w)`
-          : player?.personaname || 'statueofdavid',
+          : player?.personaname || 'dlibd',
         meta: recentGames.length,
         latencyMs: Date.now() - t0,
       };
@@ -221,8 +227,8 @@ export const onRequestGet = async (context: PagesContext): Promise<Response> => 
         code: 200,
         auth: 'EDGE_APEKEY',
         timestamp: best?.timestamp || Date.now(),
-        main: best ? `${Math.round(best.wpm)} WPM · ${Math.round(best.acc)}% ACC (60s)` : 'Monkeytype Telemetry Active',
-        sub: `Streak: ${streak}d · Consistency: ${best?.consistency ? `${Math.round(best.consistency)}%` : '—'}`,
+        main: best ? `${Math.round(best.wpm)} WPM · ${Math.round(best.acc)}% ACC (60s)` : '@sandyp Telemetry Active',
+        sub: `@sandyp · Streak: ${streak}d · Consistency: ${best?.consistency ? `${Math.round(best.consistency)}%` : '—'}`,
         meta: best ? Math.round(best.wpm) : 0,
         latencyMs: Date.now() - t0,
       };
