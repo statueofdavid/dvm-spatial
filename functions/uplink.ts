@@ -143,25 +143,7 @@ export const onRequestGet = async (context: PagesContext): Promise<Response> => 
         return;
       }
       const key = encodeURIComponent(context.env.STEAM_TOKEN);
-      const vanityRes = await fetch(
-        `https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key=${key}&vanityurl=dlibd`
-      );
-      if (!vanityRes.ok) {
-        results.steam = { status: 'ERROR', code: vanityRes.status, auth: 'EDGE_TOKEN', latencyMs: Date.now() - t0 };
-        return;
-      }
-      const vanityJson: any = await vanityRes.json();
-      const steamId = vanityJson?.response?.steamid;
-      if (!steamId) {
-        results.steam = {
-          status: 'ERROR',
-          code: 404,
-          auth: 'EDGE_TOKEN',
-          main: 'Vanity ID "dlibd" unresolved',
-          latencyMs: Date.now() - t0,
-        };
-        return;
-      }
+      const steamId = '76561198159035727';
 
       const [summaryRes, recentRes] = await Promise.all([
         fetch(`https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${key}&steamids=${steamId}`),
