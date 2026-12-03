@@ -3,6 +3,9 @@ import { onRequestGet } from '../../functions/uplink';
 interface Env {
   ASSETS: { fetch: (req: Request) => Promise<Response> };
   GITHUB_TOKEN?: string;
+  MONKEY_TYPE_TOKEN?: string;
+  STACKOVERFLOW_TOKEN?: string;
+  STEAM_TOKEN?: string;
 }
 
 export default {
@@ -24,6 +27,9 @@ export default {
           edgeDurationMs: Date.now() - probeStart,
           secretsBound: {
             GITHUB_TOKEN: Boolean(env.GITHUB_TOKEN),
+            MONKEY_TYPE_TOKEN: Boolean(env.MONKEY_TYPE_TOKEN),
+            STACKOVERFLOW_TOKEN: Boolean(env.STACKOVERFLOW_TOKEN),
+            STEAM_TOKEN: Boolean(env.STEAM_TOKEN),
           },
           nodes: uplinkData.nodes || {},
         }),
