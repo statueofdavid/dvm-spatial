@@ -13,6 +13,31 @@ export default {
       return onRequestGet({ request, env });
     }
 
+    if (url.pathname === '/api/admin/health' && request.method === 'GET') {
+      const probeStart = Date.now();
+      const uplinkRes = await onRequestGet({ request, env });
+      const uplinkData: Record<string, unknown> = await uplinkRes.json();
+
+      return new Response(
+        JSON.stringify({
+          checkedAt: Date.now(),
+          edgeDurationMs: Date.now() - probeStart,
+          secretsBound: {
+            GITHUB_TOKEN: Boolean(env.GITHUB_TOKEN),
+          },
+          nodes: uplinkData.nodes || {},
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+          },
+        }
+      );
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
