@@ -26,8 +26,7 @@ export const SocialTiles = [
   { id: 'meetup', name: 'MEETUP', iconName: 'meetup', category: 'Social', size: 'small', url: 'https://meetup.com' },
   
   // --- GAMES ---
-  { id: 'steam', name: 'STEAM', iconName: 'steam', category: 'Games', size: 'small', url: 'https://steamcommunity.com/id/dlibd' },
-  { id: 'epic', name: 'EPIC_GAMES', iconName: 'epic', category: 'Games', size: 'small', url: 'https://www.epicgames.com/' },
+  { id: 'steam', name: 'STEAM', iconName: 'steam', category: 'Games', size: 'small', url: 'https://steamcommunity.com/profiles/76561198159035727' },  { id: 'epic', name: 'EPIC_GAMES', iconName: 'epic', category: 'Games', size: 'small', url: 'https://www.epicgames.com/' },
   { id: 'zwift', name: 'ZWIFT', iconName: 'zwift', category: 'Games', size: 'small', url: 'https://zwift.com' },
   
   // --- LEARNING ---
