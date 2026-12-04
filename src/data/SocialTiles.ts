@@ -16,6 +16,10 @@ export const SocialTiles = [
   { id: 'namecheap', name: 'NAMECHEAP', iconName: 'namecheap', category: 'Tech', size: 'small', url: 'https://namecheap.com' },
 
   // --- SOCIAL (Community & Capital) ---
+  { id: 'hackernews', name: 'HACKER_NEWS', iconName: 'hackernews', category: 'Tech', size: 'small', url: 'https://news.ycombinator.com/user?id=sodvm' },
+  { id: 'bluesky', name: 'BLUESKY', iconName: 'bluesky', category: 'Social', size: 'small', url: 'https://bsky.app/profile/sodvm.bsky.social' },
+  { id: 'mastodon', name: 'MASTODON', iconName: 'mastodon', category: 'Social', size: 'small', url: 'https://mastodon.social/@statueofdavid' },
+  { id: 'youtube', name: 'YOUTUBE', iconName: 'youtube', category: 'Social', size: 'small', url: 'https://www.youtube.com/@statueofdvm' },
   { id: 'devto', name: 'DEV.TO', iconName: 'devto', category: 'Social', size: 'small', url: 'https://dev.to/statueofdavid' },
   { id: 'stackoverflow', name: 'STACK_OVERFLOW', iconName: 'stackoverflow', category: 'Social', size: 'small', url: 'https://stackoverflow.com/users/6732430/dvm' },
   { id: 'linkedin', name: 'LINKEDIN', iconName: 'linkedin', category: 'Social', size: 'small', url: 'https://linkedin.com/in/dmill' },
