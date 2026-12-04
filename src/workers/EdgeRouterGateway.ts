@@ -1,24 +1,27 @@
-import { onRequestGet } from '../../functions/uplink';
-
-interface Env {
-  ASSETS: { fetch: (req: Request) => Promise<Response> };
-  GITHUB_TOKEN?: string;
-  MONKEY_TYPE_TOKEN?: string;
-  STACKOVERFLOW_TOKEN?: string;
-  STEAM_TOKEN?: string;
-}
+import { onRequestGet as onUplinkGet } from '../../functions/uplink';
+import { onRequestGet as onPublicSquareGet } from '../../functions/publicSquare';
+import { onRequestGet as onAtsRadarGet } from '../../functions/atsReader';
+import { Env } from '../../utils/types';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/uplink' && request.method === 'GET') {
-      return onRequestGet({ request, env });
+      return onUplinkGet({ request, env });
+    }
+
+    if (url.pathname === '/api/panopticon/publicSquare' && request.method === 'GET') {
+      return onPublicSquareGet({ request, env });
+    }
+
+    if (url.pathname === '/api/admin/atsReader' && request.method === 'GET') {
+      return onAtsRadarGet({ request, env });
     }
 
     if (url.pathname === '/api/admin/health' && request.method === 'GET') {
       const probeStart = Date.now();
-      const uplinkRes = await onRequestGet({ request, env });
+      const uplinkRes = await onUplinkGet({ request, env });
       const uplinkData: Record<string, unknown> = await uplinkRes.json();
 
       return new Response(
@@ -30,6 +33,7 @@ export default {
             MONKEY_TYPE_TOKEN: Boolean(env.MONKEY_TYPE_TOKEN),
             STACKOVERFLOW_TOKEN: Boolean(env.STACKOVERFLOW_TOKEN),
             STEAM_TOKEN: Boolean(env.STEAM_TOKEN),
+            X_BEARER_TOKEN: Boolean(env.X_BEARER_TOKEN),
           },
           nodes: uplinkData.nodes || {},
         }),
@@ -44,6 +48,6 @@ export default {
       );
     }
 
-    return env.ASSETS.fetch(request);
+    return env.ASSETS!.fetch(request);
   },
 };

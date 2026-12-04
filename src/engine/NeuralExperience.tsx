@@ -6,6 +6,7 @@ import TimelineManager from '../components/AboutMe/TimelineManager';
 import Pillow from '../components/Pillow/Pillow';
 import FitCheck from '../components/AboutMe/FitCheck';
 import SoundsSampler from '../components/Sounds/SoundSampler';
+import PublicSquare from '../components/Panopticon/PublicSqaure';
 import type { Region } from '../data/regions';
 
 export interface NeuralExperienceProps {
@@ -84,7 +85,9 @@ export default function NeuralExperience({
           <FitCheck onExit={onExit} lightMode={lightMode} onNavigate={onNavigate} />
         ) : isSounds ? (
           <SoundsSampler lightMode={lightMode} onExit={onExit} />
-        ) : (
+        ) : region.id === 'vision' ? (
+          <PublicSquare />
+        ): (
           <div className="container-inner">
             <div className="placeholder-text">{`Initializing ${region.id} module...`}</div>
           </div>
